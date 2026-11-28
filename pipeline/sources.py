@@ -15,6 +15,7 @@ import logging
 import math
 import os
 import time
+import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta
 
@@ -112,6 +113,7 @@ def ticker_bundle(symbol: str) -> dict:
 # FRED (public CSV endpoint, no key)
 # ---------------------------------------------------------------------------
 _fred_fail = {"n": 0}
+_fred_missing: set[str] = set()   # ids FRED answers 400 for (series that do not exist)
 
 
 def _empty():
@@ -126,9 +128,9 @@ def fred(series_id: str, start: str = "1900-01-01") -> pd.Series:
     if MOCK:
         return _mock_fred(series_id, start)
     s = _fred_api(series_id, start) if os.environ.get("FRED_API_KEY") else None
-    if s is None or s.empty:
+    if (s is None or s.empty) and series_id not in _fred_missing:
         s = _fred_csv(series_id, start)
-    if s.empty:
+    if s is None or s.empty:
         s = _fallback(series_id, start)
     if s is None or s.empty:
         return _empty()
@@ -148,6 +150,13 @@ def _fred_api(series_id, start):
                 return pd.Series(dtype=float)
             idx = pd.to_datetime([d for d, _ in obs])
             return pd.Series([float(v) for _, v in obs], index=idx)
+        except urllib.error.HTTPError as e:
+            if e.code == 400:                 # unknown series: retrying or trying the CSV is pointless
+                _fred_missing.add(series_id)
+                log.info("FRED API %s: series not found, skipped", series_id)
+                return _empty()
+            log.warning("FRED API %s (try %d): %s", series_id, attempt + 1, e)
+            time.sleep(1.5)
         except Exception as e:  # noqa: BLE001
             log.warning("FRED API %s (try %d): %s", series_id, attempt + 1, e)
             time.sleep(1.5)

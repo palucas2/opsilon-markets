@@ -299,3 +299,9 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
   .home-links>div:first-child,.home-links>div:last-child{align-items:center;padding:0;flex-direction:row;justify-content:center}
 }
 .tbl .badge{white-space:nowrap}
+
+/* static fallback written by build_site.py: visible only without JS */
+.js .pre{display:none}
+.pre{max-width:760px;margin:48px auto;padding:0 20px;line-height:1.55}
+.pre ul{padding-left:18px}
+.pre a{color:inherit}
