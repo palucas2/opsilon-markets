@@ -146,7 +146,6 @@ def build():
         pass
 
     vol = _vol_block(df, d)
-    crypto = _crypto_block(df, d)
     desk = _desk_view(sectors, g, s2, vol, regime, key)
 
     notes = read_json("notes/index.json", default=[]) or []
@@ -157,7 +156,7 @@ def build():
                         {"k": "VIX", "v": vix.get("close"), "c": vix.get("chg"), "u": "%"},
                         {"k": "Risk score", "v": score, "label": regime}, {"k": "Breadth", "v": f"{up} / {down}", "label": "up / down"}],
             "takeaways": take, "big": big, "gainers": gainers, "losers": losers, "sectors": sect_sorted, "curve": curve,
-            "sections": sections, "corr": corr, "watch": _watch(key), "desk": desk, "vol": vol, "crypto": crypto,
+            "sections": sections, "corr": corr, "watch": _watch(key), "desk": desk, "vol": vol,
             "method": RISK_METHOD}
     write_json(f"notes/{key}.json", note, base=ARCHIVE)
     notes = [n for n in notes if n["date"] != key] + [{"date": key, "title": head, "edition": edition, "human": human_date(d)}]
@@ -242,34 +241,6 @@ def _vol_block(df, d):
             hi = "rates" if pm > p else "equity"
             txt.append(f"{hi.capitalize()} volatility is the stretched one: MOVE in its {pm:.0f}th percentile against the VIX in its {p:.0f}th, so the stress sits in {'bonds' if hi == 'rates' else 'stocks'}.")
     return {"metrics": m, "text": txt}
-
-
-def _crypto_block(df, d):
-    """Bitcoin, ether and solana over a day, a week and a month, the ETH/BTC ratio, realised vol and the link to the Nasdaq."""
-    btc, eth, sol = (_s(df, t, d + pd.Timedelta(days=1)) for t in ("BTC-USD", "ETH-USD", "SOL-USD"))
-    if len(btc) < 40:
-        return None
-
-    def ch(s, days):
-        if len(s) < 2:
-            return None
-        past = s[s.index <= s.index[-1] - pd.Timedelta(days=days)]
-        return r((s.iloc[-1] / past.iloc[-1] - 1) * 100, 2) if len(past) else None
-    rows = [{"name": n, "close": r(s.iloc[-1], 2), "d1": ch(s, 1), "w1": ch(s, 7), "m1": ch(s, 30)} for n, s in (("Bitcoin", btc), ("Ether", eth), ("Solana", sol)) if len(s) > 30]
-    rv = r(btc.pct_change().iloc[-30:].std() * np.sqrt(365) * 100, 1)
-    eb = (eth / btc).dropna() if len(eth) else pd.Series(dtype=float)
-    eb30 = ch(eb, 30)
-    ndx = _s(df, "^NDX", d)
-    j = pd.concat([btc.pct_change(), ndx.pct_change()], axis=1, join="inner").dropna().iloc[-30:]
-    corr = r(j.corr().iloc[0, 1], 2) if len(j) > 15 else None
-    txt = []
-    b = rows[0]
-    txt.append(f"Bitcoin closed at {b['close']:,.0f}, {_pct(b['d1'])} on the day, {_pct(b['w1'])} on the week and {_pct(b['m1'])} over a month; 30-day realised vol {rv:.0f}% annualised.")
-    if eb30 is not None:
-        txt.append(f"ETH/BTC {'rose' if eb30 >= 0 else 'fell'} {abs(eb30):.1f}% over the month: {'risk appetite is moving out along the curve, into alts' if eb30 > 3 else ('money is consolidating in bitcoin, the defensive end of crypto' if eb30 < -3 else 'no clear rotation between bitcoin and the rest')}.")
-    if corr is not None:
-        txt.append(f"The 30-day correlation of bitcoin with the Nasdaq 100 is {corr:+.2f}: " + ("crypto is trading as a high-beta tech proxy, macro drives it." if corr > 0.5 else ("crypto is moving on its own flows." if abs(corr) < 0.2 else "a loose link to equities.")))
-    return {"rows": rows, "rv30": rv, "ethbtc_m1": eb30, "corr_ndx": corr, "text": txt}
 
 
 def _desk_view(sectors, g, s2, vol, regime, key):
