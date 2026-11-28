@@ -269,6 +269,7 @@ window.O = { ROOT, $, $$, h, esc, svgEl, isNum, num, sgn, pct, cls, mv, money, b
   tip, untip, bindTip, main, head, chips, fail, sortableTable, lineChart, barChart, hbars, spark, heatColor, niceTicks, onResize, reveal, ARROW, MIN, NAV, W };
 
 /* boot */
+{ const pre = document.getElementById('pre'); if (pre) pre.remove(); }
 shell();
 const page = BODY.dataset.page;
 document.addEventListener('DOMContentLoaded', () => {});

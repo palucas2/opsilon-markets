@@ -53,6 +53,20 @@ def _get(url, timeout=30, retries=3, as_json=True, sleep=3):
     return None
 
 
+def _timed(fn):
+    """Log how long each slow sub-step takes, so a long run can be traced to its source."""
+    import functools
+
+    @functools.wraps(fn)
+    def w(*a, **k):
+        t0 = time.time()
+        try:
+            return fn(*a, **k)
+        finally:
+            log.info("commodities.%s: %.1fs", fn.__name__, time.time() - t0)
+    return w
+
+
 # ---------------------------------------------------------------------------
 # Prices (close + volume)
 # ---------------------------------------------------------------------------
@@ -114,6 +128,7 @@ def front_or_none(t):
     return None if _CONTRACT.match(t) else t
 
 
+@_timed
 def ohlc(tickers, years=2):
     """Daily close and volume, one column per ticker."""
     tickers = list(dict.fromkeys(tickers))
@@ -202,9 +217,23 @@ def contract_list(spec, today):
         mm = (m - 1 + k) % 12 + 1
         yy = y + (m - 1 + k) // 12
         code = C.MONTH_CODE[mm]
-        if code in months:
+        if code in months and not _expired(root, yy, mm, today):
             out.append((f"{root}{code}{str(yy)[2:]}.{exch}", yy, mm))
     return out
+
+
+# Months before delivery in which the contract stops trading (approximate CME/ICE rules),
+# with the day of that month after which it is treated as expired.
+_EXPIRY = {"CL": (1, 19), "NG": (1, 26), "RB": (1, 28), "HO": (1, 28), "BZ": (2, 28)}
+
+
+def _expired(root, yy, mm, today):
+    """True if the contract has (very likely) stopped trading, so Yahoo has no quote for it."""
+    lead, day = _EXPIRY.get(root, (0, 14))
+    em, ey = mm - lead, yy
+    while em < 1:
+        em += 12; ey -= 1
+    return (today.year, today.month, today.day) > (ey, em, day)
 
 
 def label_contract(yy, mm):
@@ -255,6 +284,7 @@ COT_FIELDS = ["report_date_as_yyyy_mm_dd", "cftc_contract_market_code", "open_in
               "traders_m_money_long_all", "traders_m_money_short_all"]
 
 
+@_timed
 def cot_all(codes, years=5):
     if MOCK:
         return _mock_cot(codes, years)
@@ -396,6 +426,7 @@ def _num(x):
         return None
 
 
+@_timed
 def eia_weekly():
     if MOCK:
         return _mock_eia()
@@ -492,6 +523,7 @@ def eia_history(snap):
 PW = "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query"
 
 
+@_timed
 def portwatch(days=400):
     if MOCK:
         return _mock_portwatch(days)
@@ -576,6 +608,7 @@ def _om(url, params):
     return _get(url + "?" + urllib.parse.urlencode(params), timeout=90, retries=2, sleep=10)
 
 
+@_timed
 def weather():
     locs = C.WEATHER
     if MOCK:
@@ -617,6 +650,7 @@ def weather():
     return {"asof": date.today().isoformat(), "locs": out}
 
 
+@_timed
 def _normals(locs):
     """Daily normals for the next weeks: ten past years of ERA5 for the same calendar window,
     all locations in one request per year (light on the free API), ±3-day smoothing.
@@ -714,6 +748,7 @@ def _mock_weather(locs):
 # ---------------------------------------------------------------------------
 # 7. News
 # ---------------------------------------------------------------------------
+@_timed
 def news():
     if MOCK:
         return [{"t": "Tanker traffic through Hormuz recovers as insurers cut war-risk premiums", "u": "#", "p": "Reuters", "d": datetime.utcnow().isoformat(), "tags": ["Routes", "Geopolitics"], "m": ["CL=F"]},
