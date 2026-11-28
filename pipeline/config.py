@@ -119,7 +119,7 @@ NOTE_ASSETS = {
     "credit": [("High yield (HYG)", "HYG"), ("High yield (JNK)", "JNK"), ("Investment grade (LQD)", "LQD"), ("Long Treasuries (TLT)", "TLT")],
     "fx": [("Dollar index", "DX-Y.NYB"), ("EUR/USD", "EURUSD=X"), ("USD/JPY", "JPY=X"), ("GBP/USD", "GBPUSD=X"), ("AUD/USD", "AUDUSD=X")],
     "commodities": [("WTI crude", "CL=F"), ("Brent crude", "BZ=F"), ("Gold", "GC=F"), ("Silver", "SI=F"), ("Copper", "HG=F"), ("Natural gas", "NG=F")],
-    "volatility": [("VIX", "^VIX"), ("VIX 9-day", "^VIX9D"), ("VIX 3-month", "^VIX3M"), ("VVIX", "^VVIX"), ("MOVE", "^MOVE")],
+    "volatility": [("VIX", "^VIX"), ("VIX 9-day", "^VIX9D"), ("VIX 3-month", "^VIX3M"), ("VVIX", "^VVIX"), ("MOVE", "^MOVE"), ("SKEW", "^SKEW")],
     "digital": [("Bitcoin", "BTC-USD"), ("Ether", "ETH-USD"), ("Solana", "SOL-USD")],
     "international": [("Euro Stoxx 50", "^STOXX50E"), ("DAX 40", "^GDAXI"), ("FTSE 100", "^FTSE"), ("CAC 40", "^FCHI"),
                       ("Nikkei 225", "^N225"), ("Hang Seng", "^HSI"), ("Nifty 50", "^NSEI")],

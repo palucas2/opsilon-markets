@@ -99,6 +99,7 @@ def note_body(d: str):
     except Exception:  # noqa: BLE001
         return "", ""
     items = "".join(f"<li>{html.escape(t)}</li>" for t in n.get("takeaways", []))
+    items += "".join(f"<li><b>{html.escape(x['k'])}.</b> {html.escape(x['t'])}</li>" for x in n.get("desk") or [])
     return n.get("lede", ""), (f"<ul>{items}</ul>" if items else "")
 
 
